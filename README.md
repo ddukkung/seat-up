@@ -133,15 +133,7 @@ Lua Script를 사용해 두 연산을 원자적으로 묶어 처리했습니다.
 
 ---
 
-## 3. Spring Batch 기반 상태 자동화
-
-시간 조건에 따른 반복 작업을 자동화하기 위해 Spring Batch를 적용했습니다.
- 
-단순 `@Scheduled`보다 Job 단위 관리, 실패 처리 및 재실행, 트랜잭션 관리 측면에서 유리하다고 판단했습니다.
-
----
-
-## 4. JWT 인증
+## 3. JWT 인증
 
 Thymeleaf 기반 SSR 환경에서는 브라우저가 URL을 직접 호출할 때 JS로 `Authorization` 헤더를 붙일 수 없었습니다. 이를 해결하기 위해 액세스 토큰을 쿠키와 localStorage에 이중 저장했습니다.
 
