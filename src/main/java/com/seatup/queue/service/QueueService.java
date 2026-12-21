@@ -65,7 +65,7 @@ public class QueueService {
         if (result == 1L) {
             return new QueueTokenResponse(token, 0L, true);
         } else {
-            Long rank = redisTemplate.opsForZSet().rank(queueKey, token);
+            Long rank = getMyRank(performanceId, token);
             return new QueueTokenResponse(token, rank + 1, false);
         }
     }
@@ -160,7 +160,7 @@ public class QueueService {
                 emitter.send(SseEmitter.event()
                         .name("rank")
                         .data(Map.of("rank", rank + 1, "activatable", activatable)));
-            } catch (IOException e) {
+            } catch (IOException | IllegalStateException e) {
                 emitters.remove(token);
                 emitter.completeWithError(e);
             }
@@ -193,7 +193,7 @@ public class QueueService {
                 emitter.send(SseEmitter.event()
                         .name("rank")
                         .data(Map.of("rank", 0, "activatable", true)));
-            } catch (IOException e) {
+            } catch (IOException | IllegalStateException e) {
                 emitters.remove(nextToken);
             }
         }
