@@ -101,4 +101,8 @@ public class Reservation {
         this.status = ReservationStatus.CANCELED;
     }
 
+    public boolean isCancelled() {
+        return this.status == ReservationStatus.CANCELED;
+    }
+
 }

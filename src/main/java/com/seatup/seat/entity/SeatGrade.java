@@ -58,4 +58,7 @@ public class SeatGrade {
         this.remainQuantity -= quantity;
     }
 
+    public void increaseRemainQuantity(int quantity) {
+        this.remainQuantity += quantity;
+    }
 }

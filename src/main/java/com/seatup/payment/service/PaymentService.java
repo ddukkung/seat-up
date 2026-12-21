@@ -1,5 +1,7 @@
 package com.seatup.payment.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seatup.common.exception.BusinessException;
 import com.seatup.payment.dto.PaymentReadyRequest;
 import com.seatup.payment.entity.Payment;
@@ -11,11 +13,13 @@ import com.seatup.reservation.repository.ReservationRepository;
 import com.seatup.reservation.enums.ReservationStatus;
 import com.seatup.user.entity.User;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
@@ -26,6 +30,7 @@ import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PaymentService {
@@ -33,6 +38,8 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final ReservationRepository reservationRepository;
     private final RestTemplate restTemplate;
+    private final PaymentCancelService cancelService;
+    private final ObjectMapper objectMapper;
 
     @Value("${toss.secret-key}")
     private String secretKey;
@@ -113,7 +120,6 @@ public class PaymentService {
         }
     }
 
-    @Transactional
     public void cancelPayment(User user, Long reservationId) {
         Reservation reservation = reservationRepository.findForPayment(reservationId, user.getId())
                 .orElseThrow(() -> new BusinessException("예매 내역이 존재하지 않습니다."));
@@ -133,8 +139,16 @@ public class PaymentService {
         // 토스 취소 API 호출
         callTossCancelApi(payment.getPaymentKey());
 
-        payment.cancel();
-        reservation.cancel();
+        for (int i = 0; i < 3; i++) {
+            try {
+                cancelService.complete(reservationId);
+                return;
+            } catch (ObjectOptimisticLockingFailureException e) {
+                log.warn("취소 DB 반영 충돌, 재시도 {}/3. reservationId={}", i, reservationId);
+            }
+        }
+        log.error("환불은 완료됐으나 DB 반영 실패. reservationId={}", reservationId);
+        throw new BusinessException("취소는 접수됐으나 처리가 지연되고 있습니다. 잠시 후 다시 확인해 주세요.");
     }
 
     private void callTossCancelApi(String paymentKey) {
