@@ -92,6 +92,7 @@ public class Reservation {
             throw new BusinessException("취소 가능한 상태가 아닙니다. 현재 상태: " + this.status);
         }
         this.status = ReservationStatus.EXPIRED;
+        this.seatGrade.increaseRemainQuantity(this.quantity);
     }
 
     public void cancel() {

@@ -17,12 +17,13 @@ public class ReservationRepositoryImpl implements ReservationRepositoryCustom {
     private final JPAQueryFactory queryFactory;
 
     @Override
-    public List<Reservation> findExpiredReservations(LocalDateTime now) {
+    public List<Long> findExpiredReservationIds(LocalDateTime now) {
         QReservation reservation = QReservation.reservation;
         QPayment payment = QPayment.payment;
 
         return queryFactory
-                .selectFrom(reservation)
+                .select(reservation.id)
+                .from(reservation)
                 .leftJoin(payment).on(payment.reservation.id.eq(reservation.id))
                 .where(
                         reservation.status.eq(ReservationStatus.PENDING),
