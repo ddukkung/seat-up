@@ -46,7 +46,7 @@ public class QueueApiController {
     }
 
     @DeleteMapping("/{performanceId}/leave-active")
-    public ResponseEntity<Void> leaveActive(@PathVariable Long performanceId, @RequestParam("token") String token) {
+    public ResponseEntity<Void> leaveActive(@PathVariable("performanceId") Long performanceId, @RequestParam("token") String token) {
         queueService.removeFromActive(performanceId, token);
         return ResponseEntity.ok().build();
     }
