@@ -101,7 +101,17 @@ public class PaymentService {
         try {
             restTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
         } catch (HttpClientErrorException e) {
-            throw new BusinessException("토스 결제 승인에 실패했습니다: " + e.getMessage());
+            String message = extractTossMessage(e);
+            throw new BusinessException(message);
+        }
+    }
+
+    private String extractTossMessage(HttpClientErrorException e) {
+        try {
+            JsonNode body = objectMapper.readTree(e.getResponseBodyAsString());
+            return body.path("message").asText("결제 처리 중 오류가 발생했습니다.");
+        } catch (Exception parseError) {
+            return "결제 처리 중 오류가 발생했습니다.";
         }
     }
 
@@ -164,7 +174,8 @@ public class PaymentService {
         try {
             restTemplate.exchange(url, HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
         } catch (HttpClientErrorException e) {
-            throw new BusinessException("결제 취소에 실패했습니다 : " + e.getMessage());
+            String message = extractTossMessage(e);
+            throw new BusinessException(message);
         }
     }
 
