@@ -48,3 +48,6 @@ logging:
 
 toss:
   secret-key: ${TOSS_SECRET_KEY}
+
+queue:
+  max-active-users: 50

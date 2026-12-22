@@ -2,6 +2,7 @@ package com.seatup.queue.service;
 
 import com.seatup.queue.dto.QueueTokenResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Service;
@@ -20,7 +21,8 @@ public class QueueService {
 
     private static final String QUEUE_KEY = "queue:performance:";
     private static final String ACTIVE_KEY = "active:performance:";
-    private static final int MAX_ACTIVE_USERS = 1;
+    @Value("${queue.max-active-users}")
+    private int maxActiveUsers;
     private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
     private static final String ENTER_SCRIPT =
             "local active_key = KEYS[1] " +
@@ -56,7 +58,7 @@ public class QueueService {
                 script,
                 List.of(activeKey, queueKey),
                 token,
-                String.valueOf(MAX_ACTIVE_USERS),
+                String.valueOf(maxActiveUsers),
                 String.valueOf((long) score)
         );
         redisTemplate.expire(activeKey, 15, TimeUnit.MINUTES);
@@ -91,7 +93,7 @@ public class QueueService {
     private boolean isActivatable(Long performanceId, String token) {
         String activeKey = ACTIVE_KEY + performanceId;
         Long activeCount = redisTemplate.opsForSet().size(activeKey);
-        return activeCount == null || activeCount < MAX_ACTIVE_USERS;
+        return activeCount == null || activeCount < maxActiveUsers;
     }
 
     /**
@@ -176,7 +178,7 @@ public class QueueService {
         String activeKey = ACTIVE_KEY + performanceId;
 
         Long activeCount = redisTemplate.opsForSet().size(activeKey);
-        if (activeCount == null || activeCount >= MAX_ACTIVE_USERS) return;
+        if (activeCount == null || activeCount >= maxActiveUsers) return;
 
         // 대기열 맨 앞 사람 꺼내서 active로 이동
         Set<String> next = redisTemplate.opsForZSet().range(queueKey, 0, 0);
